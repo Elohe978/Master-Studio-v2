@@ -1,3 +1,4 @@
+
 name: Build Master Studio APK
 
 on:
@@ -11,6 +12,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Extract Android project
+        run: |
+          unzip -q Master-Studio-Android-Project.zip -d project
+          PROJECT_DIR=$(dirname "$(find project -name settings.gradle | head -n 1)")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -21,11 +28,10 @@ jobs:
           gradle-version: '8.9'
 
       - name: Build APK
-        run: gradle assembleDebug
+        run: cd "$PROJECT_DIR" && gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Master-Studio-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
-          
+          path: project/**/app/build/outputs/apk/debug/app-debug.apk
