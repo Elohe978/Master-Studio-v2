@@ -4,34 +4,41 @@ name: Build Master Studio APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches:
+      - main
+      - master
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Download repository files
+        uses: actions/checkout@v4
 
-      - name: Extract Android project
-        run: |
-          unzip -q Master-Studio-Android-Project.zip -d project
-          PROJECT_DIR=$(dirname "$(find project -name settings.gradle | head -n 1)")
-          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+      - name: Extract project
+        run: unzip -q Master-Studio-Android-Project.zip -d project
 
-      - uses: actions/setup-java@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - uses: gradle/actions/setup-gradle@v4
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
       - name: Build APK
-        run: cd "$PROJECT_DIR" && gradle assembleDebug
+        run: |
+          PROJECT_DIR=$(dirname "$(find project -name settings.gradle -print -quit)")
+          cd "$PROJECT_DIR"
+          gradle assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/Master-Studio.apk"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Master-Studio-APK
-          path: project/**/app/build/outputs/apk/debug/app-debug.apk
+          path: Master-Studio.apk
